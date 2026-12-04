@@ -21,9 +21,14 @@ namespace MdmSim
         void StartTracking(G4Track *);
 
         void SetParams(std::map<std::string, G4double>);
+        void SetDist(std::vector<G4double> params){
+            fDist = params;
+        };
 
     private:
         void TwoBody(const G4Track &aTrack, const G4ThreeVector &reactionPosition);
+        void ThreeBodyDecay(const G4Track &aTrack, const G4ThreeVector &reactionPosition, const G4double &excitation);
+        void TwoBodyDecay(const G4Track &aTrack, const G4ThreeVector &reactionPosition, const G4double &excitation);
         G4double TargetPathLength(const G4Track &aTrack) const;
         G4double TargetDepthAlongTrack(const G4Track &aTrack) const;
 
@@ -41,7 +46,28 @@ namespace MdmSim
         G4double fHeavyProductEx = 0.;
         G4double fReactionFraction = 0.;
         G4double fReactionProbability = 1.;
+
+        G4double fDecayQ = 0.;
+
+        G4int fDecayHeavyZ = 0;
+        G4int fDecayHeavyA = 0;
+        G4int fDecayHeavyCharge = 0;
+
+        G4int fDecayLightOneZ = 0;
+        G4int fDecayLightOneA = 0;
+        G4int fDecayLightOneCharge = 0;
+
+        G4int fDecayLightTwoZ = 0;
+        G4int fDecayLightTwoA = 0;
+        G4int fDecayLightTwoCharge = 0;
+
+        G4double fTwoDecayQ = 0;
+        G4int fTwoDecayHeavyZ = 0;
+        G4int fTwoDecayHeavyA = 0;
+        G4int fTwoDecayHeavyCharge = 0;
         G4bool fWillReact = true;
+        std::vector<G4double> fDist;
+
     };
 }
 #endif

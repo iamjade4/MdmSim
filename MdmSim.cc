@@ -21,12 +21,14 @@
 #include <cstdint>
 #include <filesystem>
 #include <fstream>
+#include <iostream>
 #include <map>
 #include <random>
 #include <stdexcept>
 #include <string>
 #include <utility>
 #include <variant>
+
 
 using namespace MdmSim;
 using json = nlohmann::json;
@@ -71,6 +73,33 @@ namespace
             throw ConfigurationError(name + " must satisfy Z >= 0, A > 0, and A >= Z.");
         }
     }
+    std::vector<G4double> ImportDistribution(){
+        std::ifstream fin("EnergyDistribution24MeV.csv"); //First 1mil entries are for 1n, second 1mil entries for 2n
+        std::vector<G4double> Dist(2000000);
+        std::string line;
+        getline(fin, line);
+        G4int row = 0;
+        Dist[row] = G4double(stod(line));
+        while (getline(fin, line)){
+            row++;        
+            Dist[row] = G4double(stod(line));
+            // G4cout << row << G4endl;
+        }
+        // std::vector<G4double> Distribution = Dist;
+        fin.close();
+        return(Dist);
+    }
+
+    // std::vector<G4double>[2000000] myVector;
+
+    // std::vector<G4double> ImportDistribution(){
+    //     std::ifstream file("EnergyDistribution18MeV.csv");
+    // }
+
+    //     G4double* Distribution2n = Dist2;
+    //     fin2.close();
+    //     return(Distribution2n);
+    // }
 
     void ValidateConfiguration(const json &config)
     {
@@ -93,7 +122,7 @@ namespace
             }
         }
 
-        const std::array<const char *, 12> integerKeys{{
+        const std::array<const char *, 27> integerKeys{{
             "ProcessNumber",
             "BeamZ",
             "BeamA",
@@ -106,14 +135,32 @@ namespace
             "ReactionHeavyZ",
             "ReactionHeavyA",
             "ReactionHeavyCharge",
+            "ReactionHeavyExMeV",
+            "DecayQ",
+            "DecayHeavyZ",
+            "DecayHeavyA",
+            "DecayHeavyCharge",
+            "DecayLightOneZ",
+            "DecayLightOneA",
+            "DecayLightOneCharge",
+            "DecayLightTwoZ",
+            "DecayLightTwoA",
+            "DecayLightTwoCharge",
+            "TwoDecayQ",
+            "TwoDecayHeavyZ",
+            "TwoDecayHeavyA",
+            "TwoDecayHeavyCharge"
+            // "EnergyLevels",
+            // "CrossSections"
+
         }};
-        for (const char *key : integerKeys)
-        {
-            if (!config.at(key).is_number_integer())
-            {
-                throw ConfigurationError(std::string(key) + " must be an integer.");
-            }
-        }
+        // for (const char *key : integerKeys)
+        // {
+        //     if (!config.at(key).is_number_integer())
+        //     {
+        //         throw ConfigurationError(std::string(key) + " must be an integer.");
+        //     }
+        // }
 
         const G4int beamZ = config.at("BeamZ").get<G4int>();
         const G4int beamA = config.at("BeamA").get<G4int>();
@@ -141,6 +188,24 @@ namespace
         const G4int heavyZ = config.at("ReactionHeavyZ").get<G4int>();
         const G4int heavyA = config.at("ReactionHeavyA").get<G4int>();
         const G4int heavyCharge = config.at("ReactionHeavyCharge").get<G4int>();
+        const G4double DecayQ = config.at("DecayQ").get<G4double>();
+        const G4int DecayHeavyZ = config.at("DecayHeavyZ").get<G4int>();
+        const G4int DecayHeavyA = config.at("DecayHeavyA").get<G4int>();
+        const G4int DecayHeavyCharge = config.at("DecayHeavyCharge").get<G4int>();
+        const G4int DecayLightOneZ = config.at("DecayLightOneZ").get<G4int>();
+        const G4int DecayLightOneA = config.at("DecayLightOneA").get<G4int>();
+        const G4int DecayLightOneCharge = config.at("DecayLightOneCharge").get<G4int>();
+        const G4int DecayLightTwoZ = config.at("DecayLightTwoZ").get<G4int>();
+        const G4int DecayLightTwoA = config.at("DecayLightTwoA").get<G4int>();
+        const G4int DecayLightTwoCharge = config.at("DecayLightTwoCharge").get<G4int>();
+        const G4double TwoDecayQ = config.at("TwoDecayQ").get<G4double>();
+        const G4int TwoDecayHeavyZ = config.at("TwoDecayHeavyZ").get<G4int>();
+        const G4int TwoDecayHeavyA = config.at("TwoDecayHeavyA").get<G4int>();
+        const G4int TwoDecayHeavyCharge = config.at("TwoDecayHeavyCharge").get<G4int>();
+        // const std::vector<G4double> EnergyLevels = config.at("EnergyLevels").get<std::vector<G4double>>();
+        // const std::vector<G4double> CrossSections = config.at("CrossSections").get<std::vector<G4double>>();
+ 
+
         ValidateNuclide(targetZ, targetA, "Reaction target");
         ValidateNuclide(lightZ, lightA, "Reaction light product");
         ValidateNuclide(heavyZ, heavyA, "Reaction heavy product");
@@ -168,7 +233,9 @@ namespace
 //....oooOO0OOooo........oooOO0OOooo........oooOO0OOooo........oooOO0OOooo......
 
 int main(int argc, char **argv)
-{
+{   
+
+    
     if (argc != 2)
     {
         G4cerr << "Usage: ./MdmSim <config.json>" << G4endl;
@@ -239,6 +306,7 @@ int main(int argc, char **argv)
         std::map<std::string, G4double> reactionParameters;
         if (reactionEnabled)
         {
+
             reactionParameters["BeamZ"] = primaryParameters["BeamZ"];
             reactionParameters["BeamA"] = primaryParameters["BeamA"];
             reactionParameters["BeamCharge"] = primaryParameters["BeamCharge"];
@@ -253,6 +321,25 @@ int main(int argc, char **argv)
             reactionParameters["HeavyProductA"] = config.at("ReactionHeavyA").get<G4double>();
             reactionParameters["HeavyProductCharge"] = config.at("ReactionHeavyCharge").get<G4double>();
             reactionParameters["HeavyProductExMeV"] = config.at("ReactionHeavyExMeV").get<G4double>();
+            reactionParameters["DecayQ"] = config.at("DecayQ").get<G4double>();
+            reactionParameters["DecayHeavyZ"] = config.at("DecayHeavyZ").get<G4double>();
+            reactionParameters["DecayHeavyA"] = config.at("DecayHeavyA").get<G4double>();
+            reactionParameters["DecayHeavyCharge"] = config.at("DecayHeavyCharge").get<G4double>();
+            reactionParameters["DecayLightOneZ"] = config.at("DecayLightOneZ").get<G4double>();
+            reactionParameters["DecayLightOneA"] = config.at("DecayLightOneZ").get<G4double>();
+            reactionParameters["DecayLightOneCharge"] = config.at("DecayLightOneZ").get<G4double>();
+            reactionParameters["DecayLightTwoZ"] = config.at("DecayLightTwoZ").get<G4double>();
+            reactionParameters["DecayLightTwoA"] = config.at("DecayLightTwoA").get<G4double>();
+            reactionParameters["DecayLightTwoCharge"] = config.at("DecayLightTwoCharge").get<G4double>();
+            reactionParameters["TwoDecayQ"] = config.at("TwoDecayQ").get<G4double>();
+            reactionParameters["TwoDecayHeavyZ"] = config.at("TwoDecayHeavyZ").get<G4double>();
+            reactionParameters["TwoDecayHeavyA"] = config.at("TwoDecayHeavyA").get<G4double>();
+            reactionParameters["TwoDecayHeavyCharge"] = config.at("TwoDecayHeavyCharge").get<G4double>();
+
+            // reactionParameters["EnergyLevels"] = config.at("EnergyLevels").get<std::vector<G4double>>();
+            // reactionParameters["CrossSections"] = config.at("CrossSections").get<std::vector<G4double>>(); //give up on importing an array for now
+
+
 
             detectorParameters["ReactionLightZ"] = reactionParameters["LightProductZ"];
             detectorParameters["ReactionLightA"] = reactionParameters["LightProductA"];
@@ -261,9 +348,25 @@ int main(int argc, char **argv)
             detectorParameters["ReactionHeavyZ"] = reactionParameters["HeavyProductZ"];
             detectorParameters["ReactionHeavyA"] = reactionParameters["HeavyProductA"];
             detectorParameters["ReactionHeavyCharge"] = reactionParameters["HeavyProductCharge"];
-            detectorParameters["ReactionHeavyExMeV"] = reactionParameters["HeavyProductExMeV"];
+            detectorParameters["ReactionHeavyExMeV"] = reactionParameters["ReactionHeavyExMeV"];
+            detectorParameters["DecayQ"] = config.at("DecayQ").get<G4double>();
+            detectorParameters["DecayHeavyZ"] = config.at("DecayHeavyZ").get<G4double>();
+            detectorParameters["DecayHeavyA"] = config.at("DecayHeavyA").get<G4double>();
+            detectorParameters["DecayHeavyCharge"] = config.at("DecayHeavyCharge").get<G4double>();
+            detectorParameters["DecayLightOneZ"] = config.at("DecayLightOneZ").get<G4double>();
+            detectorParameters["DecayLightOneA"] = config.at("DecayLightOneZ").get<G4double>();
+            detectorParameters["DecayLightOneCharge"] = config.at("DecayLightOneZ").get<G4double>();
+            detectorParameters["DecayLightTwoZ"] = config.at("DecayLightTwoZ").get<G4double>();
+            detectorParameters["DecayLightTwoA"] = config.at("DecayLightTwoA").get<G4double>();
+            detectorParameters["DecayLightTwoCharge"] = config.at("DecayLightTwoCharge").get<G4double>();
+            detectorParameters["TwoDecayQ"] = config.at("TwoDecayQ").get<G4double>();
+            detectorParameters["TwoDecayHeavyZ"] = config.at("TwoDecayHeavyZ").get<G4double>();
+            detectorParameters["TwoDecayHeavyA"] = config.at("TwoDecayHeavyA").get<G4double>();
+            detectorParameters["TwoDecayHeavyCharge"] = config.at("TwoDecayHeavyCharge").get<G4double>();
+            // detectorParameters["EnergyLevels"] = config.at("EnergyLevels").get<std::vector<G4double>>();
+            // detectorParameters["CrossSections"] = config.at("CrossSections").get<std::vector<G4double>>();
         }
-
+        std::vector<G4double> Distribution = ImportDistribution();
         std::map<std::string, std::variant<G4int, std::map<std::string, G4double>>> actionInitParameters; // parameters for ActionInitialization
         actionInitParameters["ProcessNumber"] = processNumber;
         actionInitParameters["PrimaryParameters"] = primaryParameters;
@@ -310,6 +413,9 @@ int main(int argc, char **argv)
         if (reactionEnabled)
         {
             auto *reactionPhysics = new ReactionPhysics;
+            reactionPhysics->SetDist(Distribution);
+            // G4cout << "Dist1: " << Distribution[0] << G4endl;
+            // G4cout << "Dist2: " << Distribution[1999999] << G4endl;
             reactionPhysics->SetReactionParams(reactionParameters);
             physicsList->RegisterPhysics(reactionPhysics);
         }

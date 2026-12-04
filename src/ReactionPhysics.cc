@@ -91,6 +91,8 @@ namespace MdmSim
             }
 
             auto *reactionProcess = new ReactionProcess("Reaction");
+            reactionProcess->SetDist(fDist);
+            // G4cout << fDist1n[0] << "And" << fDist2n[0] << G4endl;
             reactionProcess->SetParams(fReactionParams);
             pm->AddDiscreteProcess(reactionProcess);
         };

@@ -15,6 +15,11 @@ namespace MdmSim
 
         virtual void ConstructParticle();
         virtual void ConstructProcess();
+        void SetDist(std::vector<G4double> params){
+
+            fDist = params;
+            // return(fDist1n);
+        };
 
         void SetReactionParams(std::map<std::string, G4double> params)
         {
@@ -23,6 +28,7 @@ namespace MdmSim
         
     private:
         std::map<std::string, G4double> fReactionParams;
+        std::vector<G4double> fDist;
     };
 }
 #endif
